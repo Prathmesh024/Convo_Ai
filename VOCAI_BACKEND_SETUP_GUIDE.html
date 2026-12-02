@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Vocai Backend Local Setup Guide</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 18mm 18mm 18mm 18mm;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.5;
+      font-size: 13px;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+    }
+    .header {
+      border-bottom: 2px solid #3b82f6;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      color: #1e40af;
+      letter-spacing: -0.5px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 9999px;
+      background-color: #dbeafe;
+      color: #1e40af;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0 0 4px 0;
+    }
+    .subtitle {
+      font-size: 12px;
+      color: #64748b;
+      margin-bottom: 16px;
+    }
+    .card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      background: #f8fafc;
+    }
+    .card-title {
+      font-weight: 700;
+      font-size: 13px;
+      color: #0f172a;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .error-box {
+      border-left: 4px solid #ef4444;
+      background: #fef2f2;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: #991b1b;
+    }
+    .error-box code {
+      font-family: "Consolas", "Courier New", monospace;
+      font-weight: 600;
+      background: #fee2e2;
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
+    .step {
+      margin-bottom: 18px;
+    }
+    .step-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .step-num {
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 6px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 11.5px;
+      line-height: 1.4;
+      margin: 6px 0;
+      overflow-x: auto;
+    }
+    code {
+      font-family: "Consolas", "Courier New", monospace;
+      color: #2563eb;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-size: 12px;
+    }
+    .tip {
+      font-size: 11.5px;
+      color: #475569;
+      margin-top: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 11.5px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 10px;
+      text-align: left;
+    }
+    th {
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+    .footer {
+      margin-top: 24px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      font-size: 10.5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">VOCAI &bull; AI Voice Agent Platform</div>
+    <div class="badge">Frontend Developer Setup Guide</div>
+  </div>
+
+  <h1>Local Backend Setup & Troubleshooting Guide</h1>
+  <div class="subtitle">Quick-start reference for running the Vocai FastAPI backend on your local development machine.</div>
+
+  <div class="error-box">
+    <strong>Why the previous errors occurred:</strong><br>
+    1. <code>ModuleNotFoundError: No module named 'app'</code> &rarr; Running <code>python scripts/seed.py</code> restricts Python's import search path to the subfolder. Always use <code>python -m scripts.seed</code> from the root folder.<br>
+    2. <code>ValidationError: 7 validation errors for Settings (DATABASE_URL, REDIS_URL, ...)</code> &rarr; Git intentionally ignores the <code>.env</code> file for security. On a fresh machine, you must generate <code>.env</code> before the server can start.
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">1</div>
+      <div class="step-title">Generate your local <code>.env</code> file</div>
+    </div>
+    <p style="margin: 0 0 6px 0;">In your terminal at the project root (<code>Ai_Calling_SaaS</code>), run:</p>
+    <pre>python scripts/generate_env.py</pre>
+    <div class="tip">&check; This creates a fresh <code>.env</code> file with pre-configured local database URLs and automatically generated JWT & encryption secrets.</div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">2</div>
+      <div class="step-title">Start PostgreSQL (pgvector) and Redis</div>
+    </div>
+    <p style="margin: 0 0 6px 0;">If you have <strong>Docker Desktop</strong> installed, start both containers with one command:</p>
+    <pre>docker run -d --name vocai-postgres -p 5432:5432 -e POSTGRES_DB=vocai -e POSTGRES_USER=vocai -e POSTGRES_PASSWORD=vocai_dev_password pgvector/pgvector:pg15
+docker run -d --name vocai-redis -p 6379:6379 redis:7-alpine</pre>
+    <div class="tip"><em>Note: If running native local PostgreSQL instead of Docker, make sure a database named <code>vocai</code> exists and matches your <code>DATABASE_URL</code> in <code>.env</code>.</em></div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">3</div>
+      <div class="step-title">Run database migrations (Create tables)</div>
+    </div>
+    <p style="margin: 0 0 6px 0;">Build the 28 tables and pgvector HNSW indexes in PostgreSQL:</p>
+    <pre>alembic upgrade head</pre>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">4</div>
+      <div class="step-title">Seed initial roles & subscription plans</div>
+    </div>
+    <p style="margin: 0 0 6px 0;">Populate default system roles (Admin, Manager, Viewer) and subscription plans:</p>
+    <pre>python -m scripts.seed</pre>
+    <div class="tip">&check; Notice the <code>-m</code> flag: <code>python -m scripts.seed</code> ensures Python resolves the <code>app</code> package properly.</div>
+  </div>
+
+  <div class="step">
+    <div class="step-header">
+      <div class="step-num">5</div>
+      <div class="step-title">Start the FastAPI backend server</div>
+    </div>
+    <p style="margin: 0 0 6px 0;">Launch the local development API server with auto-reload:</p>
+    <pre>uvicorn app.main:app --reload --port 8000</pre>
+    <div class="tip">The API will now be live at <strong>http://localhost:8000</strong>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Frontend Developer Connection Endpoints</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Resource</th>
+          <th>URL</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Interactive Swagger UI</strong></td>
+          <td><code>http://localhost:8000/docs</code></td>
+          <td>Test all API routes, request bodies, and responses directly.</td>
+        </tr>
+        <tr>
+          <td><strong>ReDoc Specification</strong></td>
+          <td><code>http://localhost:8000/redoc</code></td>
+          <td>Clean technical API documentation and schema models.</td>
+        </tr>
+        <tr>
+          <td><strong>Health Check</strong></td>
+          <td><code>GET /health</code></td>
+          <td>Verifies database and Redis connection health.</td>
+        </tr>
+        <tr>
+          <td><strong>Authentication APIs</strong></td>
+          <td><code>/v1/auth/signup</code><br><code>/v1/auth/login</code></td>
+          <td>Returns JWT tokens + sets secure <code>vocai_access_token</code> cookies.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="footer">
+    Vocai Platform Engineering &bull; Internal Developer Guide &bull; Generated for Local Frontend Integration
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,26 @@
+[project]
+name = "vocai-backend"
+version = "0.1.0"
+description = "Vocai — multi-tenant AI Voice Agent SaaS (Codiastic Soft Pvt. Ltd.)"
+requires-python = ">=3.12,<3.13"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "SIM"]
+# S101 asserts for type narrowing; B008 FastAPI Depends() defaults; E501 handled by the
+# formatter (long literals such as email HTML are fine); S105/S106 flag token_type="access".
+ignore = ["S101", "B008", "E501", "S105", "S106"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::DeprecationWarning:app.core.time", "ignore::DeprecationWarning:jose.*"]

@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vocai — Architecture Graph</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0e1a;
+      color: #e2e8f0;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* ── Header ─────────────────────────────────────────────────────── */
+    #header {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 56px;
+      background: rgba(10,14,26,0.95);
+      border-bottom: 1px solid #1e2d4a;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 16px;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+    #header h1 {
+      font-size: 16px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #60a5fa, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.3px;
+    }
+    #header span {
+      font-size: 11px;
+      color: #64748b;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .legend {
+      margin-left: auto;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+    .leg-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+    .leg-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+    }
+
+    /* ── Canvas ──────────────────────────────────────────────────────── */
+    #canvas {
+      position: fixed;
+      top: 56px; left: 0; right: 0; bottom: 0;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Tooltip ─────────────────────────────────────────────────────── */
+    #tooltip {
+      position: fixed;
+      background: rgba(15,23,42,0.97);
+      border: 1px solid #1e3a5f;
+      border-radius: 10px;
+      padding: 12px 16px;
+      max-width: 280px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      z-index: 200;
+      backdrop-filter: blur(16px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    }
+    #tooltip .tt-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 4px;
+    }
+    #tooltip .tt-group {
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    #tooltip .tt-desc {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+    #tooltip .tt-status {
+      margin-top: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 20px;
+      display: inline-block;
+    }
+
+    /* ── Controls ────────────────────────────────────────────────────── */
+    #controls {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 100;
+    }
+    .ctrl-btn {
+      width: 36px; height: 36px;
+      background: rgba(30,45,74,0.9);
+      border: 1px solid #1e3a5f;
+      border-radius: 8px;
+      color: #94a3b8;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      backdrop-filter: blur(8px);
+    }
+    .ctrl-btn:hover {
+      background: rgba(59,130,246,0.2);
+      color: #60a5fa;
+      border-color: #3b82f6;
+    }
+
+    /* ── Filter chips ────────────────────────────────────────────────── */
+    #filters {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      display: flex;
+      gap: 8px;
+      z-index: 100;
+      flex-wrap: wrap;
+      max-width: 500px;
+    }
+    .chip {
+      font-size: 11px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.2s;
+      opacity: 0.6;
+    }
+    .chip.active { opacity: 1; }
+    .chip:hover { opacity: 1; transform: translateY(-1px); }
+
+    /* ── Node labels ─────────────────────────────────────────────────── */
+    .node-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      fill: #cbd5e1;
+      pointer-events: none;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+
+    /* ── Links ───────────────────────────────────────────────────────── */
+    .link {
+      stroke: #1e3a5f;
+      stroke-width: 1;
+      stroke-opacity: 0.5;
+    }
+    .link.highlighted {
+      stroke: #60a5fa;
+      stroke-opacity: 0.9;
+      stroke-width: 2;
+    }
+
+    /* ── Stat bar ────────────────────────────────────────────────────── */
+    #stats {
+      position: fixed;
+      top: 64px;
+      right: 16px;
+      background: rgba(10,14,26,0.9);
+      border: 1px solid #1e2d4a;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 11px;
+      z-index: 100;
+      backdrop-filter: blur(8px);
+      min-width: 160px;
+    }
+    #stats .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      gap: 16px;
+    }
+    #stats .stat-label { color: #64748b; }
+    #stats .stat-val { font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+    #stats .s-done { color: #4ade80; }
+    #stats .s-partial { color: #fbbf24; }
+    #stats .s-missing { color: #f87171; }
+    #stats h3 {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #475569;
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="header">
+  <h1>Vocai — Architecture Graph</h1>
+  <span>graph.json · 2026-10-01</span>
+  <div class="legend">
+    <div class="leg-item"><div class="leg-dot" style="background:#4ade80"></div>Implemented</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#fbbf24"></div>Partial</div>
+    <div class="leg-item"><div class="leg-dot" style="background:#f87171"></div>Not Started</div>
+    <div class="leg-item"><span style="font-size:11px;color:#475569">Drag nodes · Scroll to zoom · Click to highlight</span></div>
+  </div>
+</div>
+
+<div id="canvas">
+  <svg id="svg">
+    <defs>
+      <filter id="glow-green">
+        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="glow-red">
+        <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
+        <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5"
+        markerWidth="6" markerHeight="6" orient="auto">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#1e3a5f"/>
+      </marker>
+    </defs>
+    <g id="g-links"></g>
+    <g id="g-nodes"></g>
+  </svg>
+</div>
+
+<div id="tooltip">
+  <div class="tt-name" id="tt-name"></div>
+  <div class="tt-group" id="tt-group"></div>
+  <div class="tt-desc" id="tt-desc"></div>
+  <div class="tt-status" id="tt-status"></div>
+</div>
+
+<div id="stats">
+  <h3>Build Status</h3>
+  <div class="stat-row"><span class="stat-label">✅ Done</span><span class="stat-val s-done" id="cnt-done">—</span></div>
+  <div class="stat-row"><span class="stat-label">⚙️ Partial</span><span class="stat-val s-partial" id="cnt-partial">—</span></div>
+  <div class="stat-row"><span class="stat-label">❌ Missing</span><span class="stat-val s-missing" id="cnt-missing">—</span></div>
+  <div class="stat-row" style="margin-top:6px;border-top:1px solid #1e2d4a;padding-top:6px">
+    <span class="stat-label">Tests</span><span class="stat-val" style="color:#a78bfa">116 ✓</span>
+  </div>
+</div>
+
+<div id="filters">
+  <div class="chip active" data-group="all" style="background:rgba(99,102,241,0.15);border-color:#4f46e5;color:#a5b4fc">all</div>
+  <div class="chip" data-group="api" style="background:rgba(59,130,246,0.1);border-color:#1d4ed8;color:#93c5fd">api</div>
+  <div class="chip" data-group="platform" style="background:rgba(139,92,246,0.1);border-color:#7c3aed;color:#c4b5fd">platform</div>
+  <div class="chip" data-group="v1" style="background:rgba(6,182,212,0.1);border-color:#0e7490;color:#67e8f9">v1 routes</div>
+  <div class="chip" data-group="services" style="background:rgba(34,197,94,0.1);border-color:#15803d;color:#86efac">services</div>
+  <div class="chip" data-group="ai" style="background:rgba(168,85,247,0.1);border-color:#9333ea;color:#d8b4fe">AI layer</div>
+  <div class="chip" data-group="data" style="background:rgba(251,191,36,0.1);border-color:#b45309;color:#fcd34d">data</div>
+  <div class="chip" data-group="voice" style="background:rgba(248,113,113,0.1);border-color:#b91c1c;color:#fca5a5">voice ❌</div>
+  <div class="chip" data-group="workers" style="background:rgba(248,113,113,0.1);border-color:#b91c1c;color:#fca5a5">workers ❌</div>
+  <div class="chip" data-group="db" style="background:rgba(251,191,36,0.1);border-color:#b45309;color:#fcd34d">db tables</div>
+</div>
+
+<div id="controls">
+  <button class="ctrl-btn" id="btn-zoom-in" title="Zoom In">+</button>
+  <button class="ctrl-btn" id="btn-zoom-out" title="Zoom Out">−</button>
+  <button class="ctrl-btn" id="btn-reset" title="Reset View">⌂</button>
+  <button class="ctrl-btn" id="btn-pause" title="Pause simulation">⏸</button>
+</div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+// ── Config ────────────────────────────────────────────────────────────────
+const STATUS_COLOR = {
+  done:    '#4ade80',
+  partial: '#fbbf24',
+  missing: '#f87171'
+};
+
+const GROUP_COLOR = {
+  root:     '#818cf8',
+  infra:    '#38bdf8',
+  api:      '#60a5fa',
+  platform: '#a78bfa',
+  v1:       '#67e8f9',
+  services: '#86efac',
+  ai:       '#d8b4fe',
+  data:     '#fcd34d',
+  voice:    '#ec4899',
+  workers:  '#fb923c',
+  db:       '#fbbf24',
+  tests:    '#34d399'
+};
+
+const NODE_RADIUS = {
+  root:     30,
+  api:      22,
+  infra:    18,
+  platform: 14,
+  v1:       14,
+  services: 14,
+  ai:       16,
+  data:     18,
+  voice:    16,
+  workers:  14,
+  db:       13,
+  tests:    16
+};
+
+// ── Load data ─────────────────────────────────────────────────────────────
+fetch('graph.json')
+  .then(r => r.json())
+  .then(data => init(data))
+  .catch(() => {
+    // If running from file:// try inline fallback notice
+    document.body.innerHTML += '<div style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1e293b;padding:24px;border-radius:12px;border:1px solid #334155;color:#94a3b8;font-family:monospace;font-size:13px">⚠️ Serve via HTTP server to load graph.json<br><small style="color:#475569">python -m http.server 8080</small></div>';
+  });
+
+function init(data) {
+  const nodes = data.nodes;
+  const links = data.links;
+
+  // Stats
+  document.getElementById('cnt-done').textContent    = nodes.filter(n=>n.status==='done').length;
+  document.getElementById('cnt-partial').textContent  = nodes.filter(n=>n.status==='partial').length;
+  document.getElementById('cnt-missing').textContent  = nodes.filter(n=>n.status==='missing').length;
+
+  const svg = d3.select('#svg');
+  const w = window.innerWidth, h = window.innerHeight - 56;
+
+  // Zoom behaviour
+  const zoom = d3.zoom().scaleExtent([0.15, 3]).on('zoom', e => {
+    gLinks.attr('transform', e.transform);
+    gNodes.attr('transform', e.transform);
+  });
+  svg.call(zoom);
+
+  const gLinks = d3.select('#g-links');
+  const gNodes = d3.select('#g-nodes');
+
+  // ── Simulation ──────────────────────────────────────────────────────────
+  const sim = d3.forceSimulation(nodes)
+    .force('link', d3.forceLink(links).id(d=>d.id).distance(d => {
+      // Longer edges for cross-group links
+      const sg = d.source.group, tg = d.target.group;
+      if (sg === tg) return 80;
+      if (sg === 'root' || tg === 'root') return 180;
+      return 130;
+    }).strength(0.5))
+    .force('charge', d3.forceManyBody().strength(d => {
+      if (d.group === 'root') return -800;
+      if (['api','data','ai_layer','services'].includes(d.id)) return -400;
+      return -200;
+    }))
+    .force('center', d3.forceCenter(w / 2, h / 2))
+    .force('collision', d3.forceCollide().radius(d => (NODE_RADIUS[d.group] || 14) + 10))
+    .force('x', d3.forceX(w/2).strength(0.04))
+    .force('y', d3.forceY(h/2).strength(0.04));
+
+  // ── Links ───────────────────────────────────────────────────────────────
+  const link = gLinks.selectAll('line')
+    .data(links)
+    .join('line')
+    .attr('class', 'link')
+    .attr('marker-end', 'url(#arrow)');
+
+  // ── Nodes ───────────────────────────────────────────────────────────────
+  const nodeG = gNodes.selectAll('g')
+    .data(nodes)
+    .join('g')
+    .attr('cursor', 'pointer')
+    .call(d3.drag()
+      .on('start', (e,d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx=d.x; d.fy=d.y; })
+      .on('drag',  (e,d) => { d.fx=e.x; d.fy=e.y; })
+      .on('end',   (e,d) => { if (!e.active) sim.alphaTarget(0); d.fx=null; d.fy=null; })
+    );
+
+  // Outer glow ring for missing nodes
+  nodeG.filter(d => d.status === 'missing')
+    .append('circle')
+    .attr('r', d => (NODE_RADIUS[d.group] || 14) + 6)
+    .attr('fill', 'none')
+    .attr('stroke', '#f87171')
+    .attr('stroke-width', 1)
+    .attr('stroke-dasharray', '3 3')
+    .attr('opacity', 0.5);
+
+  // Main circle
+  nodeG.append('circle')
+    .attr('r', d => NODE_RADIUS[d.group] || 14)
+    .attr('fill', d => {
+      const base = GROUP_COLOR[d.group] || '#60a5fa';
+      return d.status === 'missing' ? 'rgba(248,113,113,0.15)' :
+             d.status === 'partial' ? 'rgba(251,191,36,0.15)' :
+             hexToRgba(base, 0.18);
+    })
+    .attr('stroke', d => STATUS_COLOR[d.status] || '#60a5fa')
+    .attr('stroke-width', d => d.group === 'root' ? 2.5 : 1.5)
+    .attr('filter', d =>
+      d.status === 'done' ? 'url(#glow-green)' :
+      d.status === 'missing' ? 'url(#glow-red)' : null
+    );
+
+  // Label
+  nodeG.append('text')
+    .attr('class', 'node-label')
+    .attr('y', d => (NODE_RADIUS[d.group] || 14) + 12)
+    .attr('font-size', d => d.group === 'root' ? '12px' : '9.5px')
+    .attr('fill', d => GROUP_COLOR[d.group] || '#94a3b8')
+    .attr('font-weight', d => d.group === 'root' ? '700' : '500')
+    .text(d => d.label.length > 20 ? d.label.slice(0,18)+'…' : d.label);
+
+  // ── Tooltip + Highlight ─────────────────────────────────────────────────
+  const tooltip = document.getElementById('tooltip');
+  let activeNode = null;
+
+  nodeG.on('mouseover', (e, d) => {
+    tooltip.style.opacity = '1';
+    document.getElementById('tt-name').textContent  = d.label;
+    document.getElementById('tt-group').textContent = d.group + ' · ' + d.id;
+    document.getElementById('tt-desc').textContent  = d.desc;
+    const el = document.getElementById('tt-status');
+    if (d.status === 'done')    { el.textContent='✅ Implemented'; el.style.background='rgba(74,222,128,0.15)'; el.style.color='#4ade80'; }
+    if (d.status === 'partial') { el.textContent='⚙️ Partial';    el.style.background='rgba(251,191,36,0.15)'; el.style.color='#fbbf24'; }
+    if (d.status === 'missing') { el.textContent='❌ Not Started'; el.style.background='rgba(248,113,113,0.15)'; el.style.color='#f87171'; }
+  })
+  .on('mousemove', (e) => {
+    const tx = e.clientX + 14, ty = e.clientY - 10;
+    tooltip.style.left = Math.min(tx, window.innerWidth-300) + 'px';
+    tooltip.style.top  = Math.min(ty, window.innerHeight-160) + 'px';
+  })
+  .on('mouseleave', () => { tooltip.style.opacity = '0'; })
+  .on('click', (e, d) => {
+    if (activeNode === d.id) {
+      activeNode = null;
+      link.classed('highlighted', false).attr('stroke-opacity', 0.5);
+      nodeG.select('circle').attr('opacity', 1);
+    } else {
+      activeNode = d.id;
+      const connected = new Set([d.id]);
+      links.forEach(l => {
+        if (l.source.id === d.id || l.target.id === d.id) {
+          connected.add(l.source.id); connected.add(l.target.id);
+        }
+      });
+      link.classed('highlighted', l => l.source.id===d.id||l.target.id===d.id)
+          .attr('stroke-opacity', l => (l.source.id===d.id||l.target.id===d.id) ? 0.9 : 0.1);
+      nodeG.select('circle').attr('opacity', n => connected.has(n.id) ? 1 : 0.2);
+    }
+  });
+
+  // ── Filter chips ─────────────────────────────────────────────────────────
+  document.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      const g = chip.dataset.group;
+      if (g === 'all') {
+        nodeG.attr('display', null);
+        link.attr('display', null);
+      } else {
+        nodeG.attr('display', d => d.group === g || d.group === 'root' ? null : 'none');
+        link.attr('display', l => {
+          const sv = l.source.group === g || l.source.group === 'root';
+          const tv = l.target.group === g || l.target.group === 'root';
+          return sv || tv ? null : 'none';
+        });
+      }
+    });
+  });
+
+  // ── Tick ─────────────────────────────────────────────────────────────────
+  sim.on('tick', () => {
+    link
+      .attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+      .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+    nodeG.attr('transform', d => `translate(${d.x},${d.y})`);
+  });
+
+  // ── Controls ──────────────────────────────────────────────────────────────
+  let paused = false;
+  document.getElementById('btn-zoom-in').onclick  = () => svg.transition().call(zoom.scaleBy, 1.4);
+  document.getElementById('btn-zoom-out').onclick = () => svg.transition().call(zoom.scaleBy, 0.7);
+  document.getElementById('btn-reset').onclick    = () => svg.transition().call(zoom.transform, d3.zoomIdentity.translate(0,0).scale(1));
+  document.getElementById('btn-pause').onclick    = function() {
+    paused = !paused;
+    this.textContent = paused ? '▶' : '⏸';
+    if (paused) sim.stop(); else sim.restart();
+  };
+
+  // Resize
+  window.addEventListener('resize', () => {
+    const W = window.innerWidth, H = window.innerHeight - 56;
+    sim.force('center', d3.forceCenter(W/2, H/2)).alpha(0.3).restart();
+  });
+}
+
+function hexToRgba(hex, alpha) {
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+</script>
+</body>
+</html>
